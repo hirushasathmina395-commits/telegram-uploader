@@ -1,9 +1,33 @@
 import os
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
 import requests
 import telebot
 
-BOT_TOKEN = "9204106685:AAGtm7DjvdjW77zqNdCAUwgHYTGN9O2h774"
-ALLOWED_USER_ID = 1839969731
+
+class _HealthHandler(BaseHTTPRequestHandler):
+
+  def do_GET(self):
+    self.send_response(200)
+    self.end_headers()
+    self.wfile.write(b"OK")
+
+  def log_message(self, format, *args):
+    pass
+
+
+def _start_port_server():
+  port = int(os.environ.get("PORT", 10000))
+  server = HTTPServer(("0.0.0.0", port), _HealthHandler)
+  threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+_start_port_server()
+
+BOT_TOKEN = os.environ.get(
+    "BOT_TOKEN", "9204106685:AAGtm7DjvdjW77zqNdCAUwgHYTGN9O2h774"
+)
+ALLOWED_USER_ID = int(os.environ.get("ALLOWED_USER_ID", "1839969731"))
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
@@ -67,5 +91,5 @@ def handle_url(message):
       os.remove(temp_file)
 
 
-print("Bot is running...")
-bot.infinity_polling(skip_pending=True)
+if __name__ == "__main__":
+  bot.infinity_polling(skip_pending=True)
